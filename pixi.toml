@@ -1,0 +1,29 @@
+[workspace]
+name = "asv_bench_mpi"
+channels = ["conda-forge"]
+platforms = ["linux-64", "linux-aarch64"]
+
+# C and Fortran compilers with Open MPI build the native payloads and
+# mpiP, which the e2e run injects with LD_PRELOAD (Linux only).
+[dependencies]
+python = ">=3.9"
+c-compiler = "*"
+cxx-compiler = "*"
+fortran-compiler = "*"
+openmpi = "*"
+libunwind = "*"
+make = "*"
+pip = "*"
+setuptools = ">=61"
+setuptools-scm = ">=8"
+asv_runner = ">=0.2.0"
+pytest = "*"
+
+[activation.env]
+OMPI_MCA_rmaps_base_oversubscribe = "1"
+PRTE_MCA_rmaps_default_mapping_policy = ":oversubscribe"
+
+[tasks]
+install = "pip install --no-build-isolation -e '.[test]'"
+test = { cmd = "pytest -q", depends-on = ["install"] }
+e2e = "CC=mpicc CXX=mpicxx bash scripts/run_real_mpip_e2e.sh"
