@@ -6,31 +6,41 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   mpip:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: System deps
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up locked pixi environment
+        uses: prefix-dev/setup-pixi@19eac09b398e3d0c747adc7921926a6d802df4da # v0.8.8
+        with:
+          locked: true
+      - name: Install package into locked environment
         run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential gfortran \
-            openmpi-bin libopenmpi-dev libunwind-dev binutils-dev \
-            libiberty-dev zlib1g-dev python3-pip python3-venv git
-      - name: Python env
-        run: |
-          python3 -m venv .venv
-          . .venv/bin/activate
-          pip install -U pip setuptools wheel setuptools_scm pytest asv_runner
           export SETUPTOOLS_SCM_PRETEND_VERSION=0.2.1
-          pip install -e .
+          pixi run pip install --no-build-isolation --no-deps -e .
+      - name: Record benchmark environment provenance
+        run: |
+          mkdir -p artifacts/env
+          uname -a > artifacts/env/uname.txt
+          pixi list --explicit > artifacts/env/pixi-explicit.txt
+          pixi run python -m pip list --format=freeze > artifacts/env/pip-freeze.txt
+          sha256sum pixi.lock > artifacts/env/pixi-lock.sha256
+      - name: Run unit tests
+        run: pixi run pytest -q
       - name: Build mpiP and run real e2e
         run: |
-          . .venv/bin/activate
-          export CC=mpicc CXX=mpicxx
-          export OMPI_MCA_rmaps_base_oversubscribe=1
-          export PRTE_MCA_rmaps_default_mapping_policy=:oversubscribe
-          # Open MPI on Ubuntu may need allow root
+          # Open MPI on Ubuntu containers may require allow-run-as-root
           export OMPI_ALLOW_RUN_AS_ROOT=1
           export OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1
-          bash scripts/run_real_mpip_e2e.sh
+          pixi run e2e
+      - name: Upload benchmark environment provenance
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: benchmark-environment
+          path: artifacts/env/
+          if-no-files-found: error
