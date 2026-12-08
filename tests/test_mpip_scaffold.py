@@ -21,5 +21,5 @@ def test_parse_sample_report():
 
 def test_mpip_docs_exist():
     root = Path(__file__).resolve().parents[1]
-    assert (root / "docs" / "mpip.md").is_file()
+    assert (root / "docs" / "orgmode" / "mpip.org").is_file()
     assert (root / "examples" / "mpip" / "pingpong.c").is_file()

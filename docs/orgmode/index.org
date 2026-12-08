@@ -1,0 +1,26 @@
+#+TITLE: asv_bench_mpi
+
+Native C/Fortran launch and LLNL mpiP profiling plugin for
+[[https://asv.readthedocs.io/][airspeed velocity]].
+
+* Overview
+
+- *Phase A (primary)*: CPython extension =asv_bench_mpi._native= calling
+  compiled shared-library symbols and native executables with the GIL
+  released.
+- *Phase B (mpiP)*: PMPI profiling of compiled C/C++/Fortran MPI binaries via
+  LLNL mpiP, with Python parsing only the post-run text report.
+
+* Documentation
+
+- [[file:mpip.org][Real mpiP integration (LLNL)]] — building =libmpiP.so=,
+  launching compiled MPI apps with =LD_PRELOAD=, and parsing reports into ASV
+  track metrics.
+
+#+begin_export rst
+.. toctree::
+   :maxdepth: 2
+   :hidden:
+
+   mpip
+#+end_export

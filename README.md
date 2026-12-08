@@ -11,7 +11,7 @@ Native **C/Fortran** launch (and future **mpiP**) plugin for
 | **B (scaffold)** | LLNL [mpiP](https://github.com/LLNL/mpiP) | MPI binary + PMPI; Python only parses report |
 | Transitional | `mpi_time_*` / `mpi_track_*` (mpiexec + mpi4py) | Python on every rank — **not recommended** |
 
-See [DESIGN.md](DESIGN.md) and [docs/mpip.md](docs/mpip.md).
+See [DESIGN.md](DESIGN.md) and [docs/orgmode/mpip.org](docs/orgmode/mpip.org).
 
 ## Install
 
@@ -70,7 +70,7 @@ pytest -q tests/test_mpip_real.py
 
 Benchmark type: ``mpip_track_*`` / ``MpipTrack*`` — returns a metric from a
 **real** mpiP report after ``mpiexec`` + ``LD_PRELOAD=libmpiP.so`` on a
-compiled MPI binary (see ``docs/mpip.md``).
+compiled MPI binary (see ``docs/orgmode/mpip.org``).
 
 ## Transitional mpi4py path
 
@@ -91,4 +91,4 @@ Phase A binaries + Phase B mpiP.
 ```
 
 For Phase B later: add `openmpi` / `mpich`, build mpiP, and link the app as
-in `docs/mpip.md`.
+in `docs/orgmode/mpip.org`.

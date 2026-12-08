@@ -39,7 +39,7 @@ time into shared libraries for regression tests.
 
 ## Phase B (mpiP)
 
-See `docs/mpip.md`. Not required for Phase A acceptance beyond scaffold
+See `docs/orgmode/mpip.org`. Not required for Phase A acceptance beyond scaffold
 presence and a dry-run parse test of a **checked-in sample report**.
 
 ## Transitional pure-Python types
