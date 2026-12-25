@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+title: "asv_bench_mpi"
+message: If you use this software, please cite it with the metadata from this file.
+type: software
+abstract: "MPI/mpi4py benchmark plugin for airspeed velocity (asv)."
+authors:
+  - family-names: Goswami
+    given-names: Rohit
+    email: rgoswami@ieee.org
+    orcid: "https://orcid.org/0000-0002-2393-8056"
+repository-code: "https://github.com/HaoZeke/asv_bench_mpi"
+license: BSD-3-Clause
+version: "0.2.0"
+date-released: "2026-12-08"
