@@ -1,0 +1,4 @@
+[version]
+files = [
+  { path = "pyproject.toml", text = 'fallback_version = "{version}"' },
+]
