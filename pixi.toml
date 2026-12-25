@@ -27,3 +27,16 @@ PRTE_MCA_rmaps_default_mapping_policy = ":oversubscribe"
 install = "pip install --no-build-isolation -e '.[test]'"
 test = { cmd = "pytest -q", depends-on = ["install"] }
 e2e = "CC=mpicc CXX=mpicxx bash scripts/run_real_mpip_e2e.sh"
+
+[feature.docs.dependencies]
+emacs = ">=30"
+python = ">=3.12"
+
+[feature.docs.pypi-dependencies]
+meerkat-stats = { git = "https://github.com/TurtleTech-ehf/meerkat", tag = "v0.10.0", extras = ["site"] }
+
+[feature.docs.tasks]
+docbld = "sphinx-build -W --keep-going docs/source docs/build"
+
+[environments]
+docs = { features = ["docs"], no-default-feature = true }
