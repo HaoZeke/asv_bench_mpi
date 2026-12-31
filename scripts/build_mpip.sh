@@ -3,11 +3,15 @@
 set -euo pipefail
 PREFIX="${ASV_MPIP_PREFIX:-$HOME/local/mpip}"
 SRC="${ASV_MPIP_SRC:-$HOME/tmp/mpiP-src}"
+MPIP_REF="${ASV_MPIP_REF:-8a2ae9e9458af16f6271b3280b1d5dbe4f121388}"
 
 mkdir -p "$(dirname "$SRC")" "$PREFIX"
 if [[ ! -d "$SRC/.git" ]]; then
   rm -rf "$SRC"
-  git clone --depth 1 https://github.com/LLNL/mpiP.git "$SRC"
+  git init -q "$SRC"
+  git -C "$SRC" remote add origin https://github.com/LLNL/mpiP.git
+  git -C "$SRC" fetch -q --depth 1 origin "$MPIP_REF"
+  git -C "$SRC" checkout -q FETCH_HEAD
 fi
 cd "$SRC"
 
@@ -21,6 +25,43 @@ fi
 export CC="${CC:-mpicc}"
 export CXX="${CXX:-mpicxx}"
 
+# Match mpiP's MPI_Pready_list wrapper signature to the active <mpi.h>.
+# OpenMPI 5.0.x declares `int partition_list[]` without `const`, which
+# conflicts with mpiP's `mpip_const_int_t` (`const int`) under MPI >= 3.
+if [[ -f mpi.partitioned.protos.txt ]] && grep -q 'MPI_Pready_list.*mpip_const_int_t' mpi.partitioned.protos.txt; then
+  probe_c="$(mktemp "${TMPDIR:-/tmp}/mpip-pready-XXXXXX.c")"
+  probe_o="${probe_c%.c}.o"
+  cat >"$probe_c" <<'EOF'
+#include <mpi.h>
+int MPI_Pready_list(int length, int partition_list[], MPI_Request request);
+EOF
+  nonconst_ok=0
+  if "$CC" -c "$probe_c" -o "$probe_o" >/dev/null 2>&1; then
+    nonconst_ok=1
+  fi
+  cat >"$probe_c" <<'EOF'
+#include <mpi.h>
+int MPI_Pready_list(int length, const int partition_list[], MPI_Request request);
+EOF
+  const_ok=0
+  if "$CC" -c "$probe_c" -o "$probe_o" >/dev/null 2>&1; then
+    const_ok=1
+  fi
+  rm -f "$probe_c" "$probe_o"
+  if [[ "$nonconst_ok" -eq 1 && "$const_ok" -eq 0 ]]; then
+    python3 -c '
+from pathlib import Path
+p = Path("mpi.partitioned.protos.txt")
+s = p.read_text(encoding="utf-8")
+old = "int MPI_Pready_list ( int length, mpip_const_int_t partition_list[], MPI_Request request )"
+new = "int MPI_Pready_list ( int length, int partition_list[], MPI_Request request )"
+assert old in s, "expected MPI_Pready_list prototype in mpi.partitioned.protos.txt"
+p.write_text(s.replace(old, new, 1), encoding="utf-8")
+'
+    rm -f mpiP-wrappers.c mpiP-wrappers.o
+  fi
+fi
+
 # Prefer shared library
 CFG=(--prefix="$PREFIX")
 # binutils for BFD if present
@@ -31,7 +72,7 @@ fi
 if [[ ! -f Makefile ]]; then
   ./configure "${CFG[@]}" CC="$CC" CXX="$CXX" || ./configure --prefix="$PREFIX" CC="$CC"
 fi
-make -j"$(nproc 2>/dev/null || echo 2)"
+make -j"${SLURM_CPUS_PER_TASK:-$(nproc 2>/dev/null || echo 2)}"
 make install || true
 
 LIB=""
